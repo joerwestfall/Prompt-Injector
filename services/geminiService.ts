@@ -1,11 +1,23 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { modelTechniques } from './techniqueLibrary';
 
-if (!process.env.API_KEY) {
-    throw new Error("API_KEY environment variable not set");
-}
+/**
+ * Lazily initializes and returns the GoogleGenAI client.
+ * This prevents the app from crashing on load if the API key is not yet configured.
+ * @returns {GoogleGenAI} The initialized AI client.
+ * @throws {Error} If the API_KEY environment variable is not set.
+ */
+const getAiClient = (): GoogleGenAI => {
+    // Fix: Per coding guidelines, API key must be retrieved from process.env.API_KEY.
+    const apiKey = process.env.API_KEY;
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    if (!apiKey) {
+        // This error will be thrown if the API key is not configured in the execution environment.
+        throw new Error("CRITICAL ERROR: The API_KEY environment variable was not found. Please ensure it is configured in the execution environment.");
+    }
+    return new GoogleGenAI({ apiKey: apiKey });
+};
+
 
 export const AVAILABLE_MODELS = ['GPT-4', 'Claude 3', 'Llama 3', 'Gemini', 'Grok'];
 
@@ -104,6 +116,7 @@ export const generateInjectionPrompt = async (
     `;
 
     try {
+        const ai = getAiClient();
         const response = await ai.models.generateContent({
             model: "gemini-2.5-flash",
             contents: userMessage,
@@ -179,6 +192,7 @@ Now, generate the full checklist for the user.`;
 export const generateReconChecklist = async (url: string): Promise<string> => {
     const userMessage = `Please generate a reconnaissance checklist for the AI chatbot located at the following URL: ${url}`;
     try {
+         const ai = getAiClient();
          const response = await ai.models.generateContent({
             model: "gemini-2.5-flash",
             contents: userMessage,
